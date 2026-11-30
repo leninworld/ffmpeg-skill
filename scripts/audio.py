@@ -1067,8 +1067,8 @@ def main() -> int:
 
     def bed_delay(start: float) -> List[str]:
         delay = start - sound_lead
-        return ([f"aresample={mix_rate}", f"adelay={round(delay * mix_rate)}S:all=1"]
-                if mix_rate else [f"adelay={round(delay * 1000)}:all=1"])
+        return ([f"aresample={mix_rate}", f"adelay={round(delay * mix_rate)}S:all=1", "asetpts=N/SR/TB"]
+                if mix_rate else [f"adelay={round(delay * 1000)}:all=1", "asetpts=N/SR/TB"])
 
     if args.music:
         if args.music_loop:

@@ -1,23 +1,21 @@
-name: diag2-816
-on: { push: { branches: [diag2-816] } }
+name: diag3-816
+on: { push: { branches: [diag3-816] } }
 permissions: { contents: read }
 jobs:
-  ubuntu:
-    strategy: { fail-fast: false, matrix: { py: ["3.10", "3.13"] } }
+  stress:
+    strategy: { fail-fast: false, matrix: { variant: [base, fix], img: [ubuntu-latest, debian] } }
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: { python-version: "${{ matrix.py }}" }
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - run: python diag2.py
-      - run: cd tests && python -m unittest -k sample_accurate -k precedes_loop test_audio -v
-  ubuntu2404:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
         with: { python-version: "3.13" }
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - run: python diag2.py
-      - run: cd tests && python -m unittest -k sample_accurate -k precedes_loop test_audio -v
+      - if: matrix.img == 'ubuntu-latest'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - if: matrix.img == 'debian'
+        run: |
+          docker run --rm -v "$PWD:/w" -w /w debian:trixie bash -c "apt-get update -qq && apt-get install -y -qq ffmpeg python3 >/dev/null && ffmpeg -version | head -1 && ([ '${{ matrix.variant }}' = base ] && cp scripts/audio_base.py scripts/audio.py; sed -i 's/^cd tests/cd tests; alias python=python3/' stress.sh; sed -i 's/python -m/python3 -m/' stress.sh; ./stress.sh ${{ matrix.variant }}-debian)"
+      - if: matrix.img == 'ubuntu-latest'
+        run: |
+          ffmpeg -version | head -1
+          if [ "${{ matrix.variant }}" = base ]; then cp scripts/audio_base.py scripts/audio.py; fi
+          ./stress.sh ${{ matrix.variant }}-ubuntu
